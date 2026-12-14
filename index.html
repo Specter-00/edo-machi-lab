@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>えどまちラボ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Shippori+Mincho+B1:wght@800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ちそうラボと同じ、明るくて押しやすい「実験ラボ」。6年生が5ステップで迷わず進める
+   IDEA: 江戸の切絵図（武家地は白・町人地は灰・寺社は朱・田畑は緑・川は青・道は黄）を塗って、最後にジオラマとして立ち上げる
+   PICTURE: 左の大きな地図（平面図⇄立体ジオラマ）が主役
+   COLOUR and TYPE: ちそうラボのクリーム地＋ティール／オレンジ、Zen Maru Gothic 太字、地図の文字は明朝
+   LAYOUT: 左に地図と吹き出し、右に①〜⑤のステップカード、下にミッションと考えてみよう */
+:root{color-scheme:light;--bg:#fff7e8;--ink:#3a2f28;--sub:#7a6a5c;--card:#fff;--line:#f0e2c8;--teal:#12a39a;--teal-d:#0b7f78;--orange:#ff8a3d;--orange-d:#dd6a1f;--blue:#3b8de0;--purple:#8a5ad8;--red:#e2463c;--ai:#22325a;
+--z-none:#e9e3d4;--z-buke:#fbfaf4;--z-chonin:#aaa69e;--z-jisha:#e2805c;--z-noson:#9dc27b;--t-river:#6ea7cf;--t-road:#ebd37b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 17px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+header{background:var(--teal);color:#fff;padding:14px max(3vw,14px);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;box-shadow:0 5px 0 var(--teal-d)}
+header h1{margin:0;font-size:clamp(28px,4vw,38px);font-weight:900;line-height:1.1}
+header p{margin:0;font-size:16px;opacity:.95}
+.lab{max-width:1320px;margin:0 auto;padding:20px max(2.5vw,12px) 12px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+@media(max-width:960px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stage{position:sticky;top:12px;display:grid;gap:10px}
+@media(max-width:960px){.stage{position:static}}
+.bubble{background:var(--card);border-radius:18px;padding:12px 16px;box-shadow:0 4px 0 var(--line);position:relative;min-height:64px;border:3px solid var(--teal)}
+.bubble.warn{border-color:var(--red);background:#fff1ef}
+.bubble.good{border-color:#3c9a3a;background:#f0faea}
+.bubble b{display:block;font-weight:900}
+.mapbox{background:#5b4a36;padding:10px;border-radius:18px;box-shadow:0 6px 0 #3d3124}
+.viewbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.seg{display:flex;background:#0003;border-radius:14px;padding:4px;gap:4px}
+.seg button{color:#f6ecd6;padding:8px 16px;border-radius:10px;min-height:44px}
+.seg button.on{background:#ffd23f;color:var(--ink)}
+.spin{margin-left:auto;color:#f6ecd6;background:#ffffff1f;border-radius:12px;padding:8px 14px;min-height:44px}
+.spin.on{background:#ffd23f;color:var(--ink)}
+#grid{display:grid;gap:1px;background:#cfc7b4;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;border-radius:4px;overflow:hidden}
+.cell{aspect-ratio:1;background:var(--z-none);display:grid;place-items:center}
+.z-buke{background:var(--z-buke)}.z-chonin{background:var(--z-chonin)}.z-jisha{background:var(--z-jisha)}.z-noson{background:var(--z-noson)}
+.t-river{background:var(--t-river)!important;background-image:repeating-linear-gradient(160deg,#ffffff40 0 2px,transparent 2px 7px)!important}
+.t-road{background:var(--t-road)!important}
+.b{width:86%;height:86%;display:grid;place-items:center;background:#fff;border:1.5px solid currentColor;border-radius:4px;font:800 calc(var(--cs,24px)*.56)/1 "Shippori Mincho B1",serif}
+.m-samurai{color:#22325a}.m-chonin{color:#3a3a3a}.m-jisha{color:#b0351c}.m-hyakusho{color:#3c6a1f}
+.b.castle{background:#22325a;color:#f3d36b;border-color:#f3d36b}
+.b.flat{background:transparent;border:0;color:#2f5a17}
+#view3d{position:relative;aspect-ratio:3/2;min-height:340px;border-radius:6px;overflow:hidden;background:linear-gradient(#9fcdee,#e6f1f4 75%);touch-action:none}
+#view3d canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.hint3d{position:absolute;left:10px;bottom:10px;background:#3a2f28cc;color:#fff;font-size:14px;padding:6px 10px;border-radius:10px;pointer-events:none}
+.name3d{position:absolute;left:12px;top:10px;font:800 clamp(22px,3vw,32px)/1.1 "Shippori Mincho B1",serif;color:#22325a;background:#fffbefd9;padding:6px 14px;border-radius:8px;pointer-events:none}
+.name3d:empty{display:none}
+#bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.say{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:14px;padding:6px 10px 7px;font-size:14px;line-height:1.35;width:max-content;max-width:190px;box-shadow:0 3px 0 #0002;border:2px solid var(--c,#3a2f28);opacity:0;transition:opacity .3s}
+.say.on{opacity:1}
+.say::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--c,#3a2f28);border-bottom:0}
+.say i{display:block;font-style:normal;font-size:12px;color:var(--c);font-weight:900}
+.say i em{font-style:normal;color:#f0a400;margin-left:4px;letter-spacing:-1px}
+.score3d{position:absolute;right:10px;top:10px;background:#fffbefe6;border-radius:12px;padding:6px 12px;font-size:15px;text-align:right;pointer-events:none}
+.score3d b{display:block;font-size:22px;color:#f0a400;letter-spacing:-1px;line-height:1.1}
+.score3d:empty{display:none}
+.revs{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.revs li{background:#f7f2ea;border-radius:12px;padding:6px 10px;font-size:14px;font-weight:500;cursor:pointer;border-left:6px solid var(--c)}
+.revs li b{font-weight:900;color:var(--c)}.revs li em{font-style:normal;color:#f0a400;margin-left:6px;letter-spacing:-1px}
+.revhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-weight:900}
+.revhead span:last-child{color:#f0a400;font-size:20px;letter-spacing:-1px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;color:#f6ecd6;font-size:14px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.under{display:flex;gap:8px;flex-wrap:wrap}
+.under button{background:var(--card);border-radius:14px;padding:8px 16px;box-shadow:0 4px 0 var(--line);min-height:44px}
+.under .arm{background:var(--red);color:#fff}
+.steps{display:grid;gap:14px}
+.step{background:var(--card);border-radius:18px;padding:12px 14px 14px;box-shadow:0 4px 0 var(--line);border:3px solid transparent;transition:border-color .2s}
+.step.now{border-color:var(--orange)}
+.step h3{margin:0 0 4px;font-size:20px;font-weight:900;display:flex;align-items:center;gap:8px}
+.step p{margin:0 0 8px;font-size:15px;color:var(--sub);font-weight:500}
+.badge{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#fff;font-size:18px;flex:none}
+.c1{background:var(--teal)}.c2{background:var(--blue)}.c3{background:var(--purple)}.c4{background:var(--orange)}.c5{background:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;text-align:left;background:#f7f2ea;border-radius:14px;padding:6px 10px;min-height:52px;box-shadow:0 3px 0 #e4d6bc;font-size:16px;line-height:1.2}
+.chip small{display:block;font-size:12px;color:var(--sub);font-weight:500}
+.chip.on{background:var(--ink);color:#fff;box-shadow:0 3px 0 #000}
+.chip.on small{color:#e9dfcf}
+.sw{flex:none;width:30px;height:30px;border-radius:6px;display:grid;place-items:center;border:1px solid #0002}
+.sw .b{width:100%;height:100%;font-size:17px}
+.seg4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.seg4 button{background:#f7f2ea;border-radius:12px;min-height:48px;box-shadow:0 3px 0 #e4d6bc;font-size:17px}
+.seg4 button.on{background:var(--purple);color:#fff;box-shadow:0 3px 0 #5f3aa5}
+.mini{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.mini button{background:#f7f2ea;border-radius:12px;padding:6px 12px;min-height:44px;box-shadow:0 3px 0 #e4d6bc;font-size:15px}
+.mini button.on{background:var(--blue);color:#fff;box-shadow:0 3px 0 #2a6cb0}
+.peek{width:100%;margin-top:8px;background:#fff3d6;border-radius:12px;min-height:44px;box-shadow:0 3px 0 #f0d79a}
+.go{width:100%;background:var(--teal);color:#fff;font-size:26px;font-weight:900;padding:12px;border-radius:18px;box-shadow:0 6px 0 var(--teal-d);transition:transform .08s}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--teal-d)}
+.namebox input{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:3px solid var(--line);background:#fffdf8;color:var(--ink)}
+.bar{display:flex;height:30px;border-radius:8px;overflow:hidden;background:var(--z-none);border:1px solid #0001}
+.bar span{display:grid;place-items:center;font-size:13px;color:#3a2f28;white-space:nowrap;overflow:hidden;transition:width .4s}
+.bl{font-size:14px;margin:10px 0 4px;color:var(--sub);display:flex;justify-content:space-between;gap:8px}
+.dens{margin:10px 0 0;font-size:15px;font-weight:500}
+.dens b{font-weight:900;font-size:20px;color:var(--orange-d)}
+.band{max-width:1320px;margin:0 auto;padding:6px max(2.5vw,12px) 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
+.card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 4px 0 var(--line)}
+.card h2{margin:0 0 10px;font-size:22px;font-weight:900}
+.mis{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.mis li{display:flex;gap:10px;font-size:16px;font-weight:500}
+.mis li::before{content:"";flex:none;width:24px;height:24px;border-radius:50%;border:3px solid var(--line)}
+.mis li.ok{color:var(--sub);text-decoration:line-through}
+.mis li.ok::before{background:var(--teal);border-color:var(--teal);box-shadow:inset 0 0 0 4px #fff}
+.qs{margin:0;padding-left:1.4em;font-weight:500}.qs li{margin:6px 0}
+.small{font-size:13px;color:var(--sub);font-weight:500;margin:10px 0 0}
+@media(min-width:900px){.hist{grid-column:span 2}}
+.lab2{margin:10px 0 6px;font-size:15px;color:var(--sub)}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg3.two{grid-template-columns:1fr 1fr}
+.seg3 button{background:#f7f2ea;border-radius:12px;min-height:52px;box-shadow:0 3px 0 #e4d6bc;font-size:16px;line-height:1.2;padding:4px}
+.seg3 button small{display:block;font-size:12px;font-weight:500;color:var(--sub)}
+.seg3 button.on{background:var(--ai);color:#fff;box-shadow:0 3px 0 #0f1a33}
+.seg3 button.on small{color:#cfd8ec}
+.hctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hctl button{background:#f7f2ea;border-radius:12px;padding:8px 16px;min-height:44px;box-shadow:0 3px 0 #e4d6bc}
+.hctl #hPlay{background:var(--teal);color:#fff;box-shadow:0 3px 0 var(--teal-d);min-width:110px}
+.hyear{margin-left:auto;font:800 clamp(28px,4vw,40px)/1 "Shippori Mincho B1",serif;white-space:nowrap}
+#hRange{width:100%;margin:12px 0 4px;accent-color:var(--teal);height:28px}
+.fig{position:relative;height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.hleg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;font-weight:500;color:var(--sub);margin-top:4px}
+.hleg i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.hstat{margin:8px 0 0;font-size:15px;font-weight:500}
+.hstat b{font-size:20px}
+.hfall{margin-top:10px;background:#fff1ef;border:3px solid var(--red);border-radius:14px;padding:10px 12px;font-size:15px}
+.nenpyo{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px;max-height:320px;overflow:auto}
+.nenpyo li{background:#f7f2ea;border-radius:12px;padding:8px 12px;border-left:6px solid #bbb;font-size:14px;font-weight:500}
+.nenpyo li b{font-size:15px;font-weight:900}
+.nenpyo li .d{float:right;font-weight:900;font-size:16px}
+.nenpyo li.plus{border-color:#3c9a3a}.nenpyo li.plus .d{color:#2f7d2d}
+.nenpyo li.minus{border-color:var(--red)}.nenpyo li.minus .d{color:var(--red)}
+.nenpyo li .why{display:block;color:var(--sub);margin-top:2px}
+@media(prefers-reduced-motion:reduce){.bar span,.step{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>えどまちラボ</h1>
+  <p>身分ごとに住む場所を決めて、江戸の町をつくろう！</p>
+</header>
+
+<main class="lab">
+  <section class="stage">
+    <div class="bubble" id="tip"><b>ようこそ！</b>右の①から順番に進めてね。まずは町のタイプをえらぼう。</div>
+    <div class="mapbox">
+      <div class="viewbar">
+        <div class="seg" role="group" aria-label="見かた">
+          <button id="v2d" class="on">平面図</button>
+          <button id="v3d">立体</button>
+        </div>
+        <button class="spin" id="spin" hidden>ぐるっと回す</button>
+      </div>
+      <div id="grid" aria-label="江戸の町の平面図"></div>
+      <div id="view3d" hidden><div id="bubbles"></div><div class="name3d" id="name3d"></div><div class="score3d" id="score3d"></div><div class="hint3d">ドラッグで回す／ホイール・2本指で大きさ／右ドラッグでずらす</div></div>
+      <div class="legend">
+        <span><i style="background:var(--z-buke)"></i>武家地</span>
+        <span><i style="background:var(--z-chonin)"></i>町人地</span>
+        <span><i style="background:var(--z-jisha)"></i>寺社地</span>
+        <span><i style="background:var(--z-noson)"></i>農村</span>
+        <span><i style="background:var(--t-river)"></i>川・堀</span>
+        <span><i style="background:var(--t-road)"></i>道</span>
+      </div>
+    </div>
+    <div class="under">
+      <button id="undo">↩ ひとつもどす</button>
+      <button id="clear">ぜんぶけす</button>
+    </div>
+  </section>
+
+  <aside class="steps">
+    <section class="step now" data-step="1">
+      <h3><span class="badge c1">1</span>町のタイプをえらぼう</h3>
+      <p>えらぶと、町の「範囲」が地図に入るよ。</p>
+      <div class="grid2" id="types"></div>
+      <button class="peek" id="peek">⚡ 完成形を見る</button>
+    </section>
+
+    <section class="step" data-step="2">
+      <h3><span class="badge c2">2</span>範囲を決めよう</h3>
+      <p>だれが住む土地にする？地図をなぞってぬろう。</p>
+      <div class="grid2" id="zones"></div>
+      <div class="mini"><button id="fude">ふで：ふとい</button></div>
+    </section>
+
+    <section class="step" data-step="3">
+      <h3><span class="badge c3">3</span>身分をえらんで建てよう</h3>
+      <p>身分ごとに、建てられる土地が決まっているよ。</p>
+      <div class="seg4" id="mibun"></div>
+      <div class="grid2" id="builds"></div>
+    </section>
+
+    <section class="step" data-step="4">
+      <h3><span class="badge c4">4</span>立体に起こそう</h3>
+      <p>町がジオラマになって立ち上がり、住んでいる人たちが出てきて口コミしてくれるよ。</p>
+      <button class="go" id="go">🏯 立体にする！</button>
+    </section>
+
+    <section class="step" data-step="5">
+      <h3><span class="badge c5">5</span>名前をつけてくらべよう</h3>
+      <div class="namebox"><input id="tname" maxlength="16" placeholder="例：さくら城下町" aria-label="町の名前"></div>
+      <div class="revhead"><span>町の人の口コミ</span><span id="revScore"></span></div>
+      <ul class="revs" id="revs"></ul>
+      <div class="bl"><span>わたしの町</span><span id="cityCells"></span></div>
+      <div class="bar" id="barMine"></div>
+      <div class="bl"><span>ほんものの江戸（およそ）</span></div>
+      <div class="bar">
+        <span style="width:70%;background:var(--z-buke)">武家地 約70%</span>
+        <span style="width:15%;background:var(--z-jisha)">寺社 15%</span>
+        <span style="width:15%;background:var(--z-chonin)">町人 15%</span>
+      </div>
+      <p class="dens" id="dens"></p>
+      <p class="small">農村・川・道は「町の広さ」に入れていません。人数はこのラボ用のめやすです。</p>
+    </section>
+  </aside>
+</main>
+
+<section class="band">
+  <div class="card" id="polCard">
+    <h2>江戸の政治</h2>
+    <p class="lab2">参勤交代</p>
+    <div class="seg3 two" id="sankin">
+      <button data-v="1">する<small>大名が1年おきに江戸へ</small></button>
+      <button data-v="0">しない<small>大名は領地にいる</small></button>
+    </div>
+    <p class="lab2">年貢の重さ</p>
+    <div class="seg3" id="nengu">
+      <button data-v="4">四公六民<small>軽い（4わり）</small></button>
+      <button data-v="5">五公五民<small>ふつう（5わり）</small></button>
+      <button data-v="6">六公四民<small>重い（6わり）</small></button>
+    </div>
+    <p class="small">町奉行所・自身番（治安の建物）、名主の家は③で建てられるよ。</p>
+    <div class="bl"><span>わたしの町の人口の割合</span><span id="shareNum"></span></div>
+    <div class="bar" id="shareMine"></div>
+    <div class="bl"><span>江戸時代の日本全体（およそ）</span></div>
+    <div class="bar"><span style="width:80%;background:var(--z-noson)">百姓 約80%</span><span style="width:20%;background:#e4dccb">武士・町人など</span></div>
+    <p class="dens" id="shareNote"></p>
+  </div>
+
+  <div class="card hist" id="histCard">
+    <h2>260年のれきし</h2>
+    <div class="hctl">
+      <button id="hPlay">▶ 再生</button>
+      <button id="hReset">最初へ</button>
+      <span class="hyear" id="hYear">1603年</span>
+    </div>
+    <input type="range" id="hRange" min="1603" max="1868" value="1603" aria-label="年">
+    <div class="fig" id="hFig"><svg id="hSvg" role="img" aria-label="幕府の安定度と町の人口のグラフ"></svg></div>
+    <div class="hleg"><span><i style="background:#2f9a4a"></i>幕府の安定度（0〜100）</span><span><i style="background:#ff8a3d"></i>町の人口</span></div>
+    <p class="hstat" id="hStat"></p>
+    <div class="hfall" id="hFall" hidden></div>
+    <ol class="nenpyo" id="nenpyo"></ol>
+  </div>
+
+  <div class="card">
+    <h2>ミッション</h2>
+    <ul class="mis" id="missions"></ul>
+  </div>
+  <div class="card">
+    <h2>考えてみよう</h2>
+    <ol class="qs">
+      <li>大名屋敷は、なぜ江戸城の近くに集められたのだろう？</li>
+      <li>蔵は、なぜ川のそばに建てると便利なのだろう？</li>
+      <li>町人地はせまいのに人がたくさん。どんなくらしだったと思う？</li>
+      <li>城下町・門前町・農村。人や建物のちがいを見つけよう。</li>
+      <li>身分で住む場所が決まっていると、よいこと・こまることは何だろう？</li>
+    </ol>
+    <p class="small">ほんものの江戸の人口はおよそ100万人。武士と町人がおよそ半分ずつだったといわれています。</p>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const ZONES={
+  buke:{n:'武家地',sub:'武士が住む',c:'var(--z-buke)'},
+  chonin:{n:'町人地',sub:'商人・職人が住む',c:'var(--z-chonin)'},
+  jisha:{n:'寺社地',sub:'お寺・神社',c:'var(--z-jisha)'},
+  noson:{n:'農村',sub:'百姓の村',c:'var(--z-noson)'}
+};
+const TERR={river:{n:'川・堀',sub:'建物は建てられない',c:'var(--t-river)'},road:{n:'道',sub:'人や荷物が通る',c:'var(--t-road)'}};
+const MIBUN=[{k:'samurai',n:'武士',z:'buke'},{k:'chonin',n:'町人',z:'chonin'},{k:'jisha',n:'寺社',z:'jisha'},{k:'hyakusho',n:'百姓',z:'noson'}];
+const MIB=Object.fromEntries(MIBUN.map(m=>[m.k,m]));
+const B={
+  castle:{n:'江戸城',ch:'城',m:'samurai',pop:500,max:1,tip:'将軍がいる町の中心。まわりを堀でかこんで守ったよ。1つだけ建てられる。'},
+  daimyo:{n:'大名屋敷',ch:'大',m:'samurai',pop:120,tip:'全国の大名の江戸の家。参勤交代で、大名は1年おきに江戸でくらしたんだ。'},
+  hatamoto:{n:'旗本屋敷',ch:'旗',m:'samurai',pop:20,tip:'将軍に直接つかえる武士の家。'},
+  bugyosho:{n:'町奉行所',ch:'奉',m:'samurai',pop:50,tip:'江戸の町の警察と裁判所のような役所。町の事件や火事の取りしまりをしたよ。'},
+  shoka:{n:'商家',ch:'商',m:'chonin',pop:30,tip:'お米や着物などを売る店。表通りに店を開いたよ。'},
+  nagaya:{n:'長屋',ch:'長',m:'chonin',pop:120,tip:'細長い建物をかべで区切った家。せまい部屋にたくさんの家族がくらした。'},
+  kura:{n:'蔵',ch:'蔵',m:'chonin',pop:0,tip:'商品やお米をしまう倉庫。火事に強い土のかべ。川のそばだと船で運べて便利！'},
+  yuya:{n:'湯屋',ch:'湯',m:'chonin',pop:10,tip:'今でいう銭湯。町人はみんな湯屋に通ったよ。'},
+  jishinban:{n:'自身番',ch:'番',m:'chonin',pop:3,tip:'町人が交代で見はりをした小屋。火の見やぐらで火事を見はったよ。'},
+  tera:{n:'お寺',ch:'寺',m:'jisha',pop:20,tip:'お寺は町のはしに集められ「寺町」ができた。'},
+  jinja:{n:'神社',ch:'社',m:'jisha',pop:5,tip:'町の守り神。お祭りの日はにぎわった。'},
+  ta:{n:'田んぼ',ch:'田',m:'hyakusho',pop:0,flat:1,tip:'お米を育てる。お米は年貢として納められたよ。'},
+  hata:{n:'畑',ch:'畑',m:'hyakusho',pop:0,flat:1,tip:'野菜をつくって、町へ売りに行ったよ。'},
+  noka:{n:'農家',ch:'農',m:'hyakusho',pop:120,tip:'百姓の家。このラボでは1マスを村ひとつぶん（120人）として数えるよ。'},
+  nanushi:{n:'名主の家',ch:'名',m:'hyakusho',pop:60,tip:'村のまとめ役の家。村の年貢を集めて納めたよ。'}
+};
+const TYPES={
+  joka:{n:'城下町',sub:'城を中心にした町',t:'<span class="b castle">城</span>',c:'var(--z-buke)',msg:'江戸城のまわりに武家地、川ぞいに町人地、はしに寺社、外に農村。江戸の中心の町だよ。'},
+  monzen:{n:'門前町',sub:'お寺の前の町',t:'<span class="b m-jisha">寺</span>',c:'var(--z-jisha)',msg:'大きなお寺へまっすぐのびる道に、店がずらり。お参りの人でにぎわった町だよ（浅草など）。'},
+  noson:{n:'農村',sub:'江戸の外の村',t:'<span class="b m-hyakusho">農</span>',c:'var(--z-noson)',msg:'川の水を使った田んぼと畑が広がる村。百姓がつくったお米や野菜が江戸の人々をささえたよ。'},
+  free:{n:'まっさら',sub:'ぜんぶ自分で',t:'',c:'var(--z-none)',msg:'何もない土地から、ぜんぶ自分でつくろう！②で範囲をぬるところから始めよう。'}
+};
+const W=24,H=16;
+let POL={sankin:true,nengu:'5'};
+let cells=[],hist=[],type='joka',mode=null,sel=null,mibun='samurai',fat=true,is3D=false;
+const $=id=>document.getElementById(id);
+const grid=$('grid');
+const hsh=(r,c)=>(((r*73+c*151+r*c*7)%10)+10)%10;
+
+function blank(){cells=Array.from({length:W*H},()=>({z:null,t:null,b:null}))}
+function save(){try{localStorage.setItem('edomachi-v1',JSON.stringify({cells,type,name:$('tname').value,pol:POL}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('edomachi-v1'));if(s&&s.cells&&s.cells.length===W*H){cells=s.cells;type=s.type||'joka';$('tname').value=s.name||'';if(s.pol)POL=s.pol;return true}}catch(e){}return false}
+function pushHist(){hist.push(JSON.stringify(cells));if(hist.length>60)hist.shift()}
+function say(t,b,k){const e=$('tip');e.className='bubble'+(k?' '+k:'');e.innerHTML=`<b>${t}</b>${b}`}
+function nowStep(n){document.querySelectorAll('.step').forEach(s=>s.classList.toggle('now',s.dataset.step==n))}
+
+/* ---------- 平面図 ---------- */
+const tile=k=>{const d=B[k];return `<span class="b m-${d.m}${k==='castle'?' castle':''}${d.flat?' flat':''}">${d.ch}</span>`};
+function renderCell(i){const c=cells[i],el=grid.children[i];el.className='cell'+(c.z?' z-'+c.z:'')+(c.t?' t-'+c.t:'');el.innerHTML=c.b?tile(c.b):''}
+function drawAll(){cells.forEach((_,i)=>renderCell(i));stats();if(is3D)build3D(false)}
+grid.style.gridTemplateColumns=`repeat(${W},minmax(0,1fr))`;
+grid.innerHTML=Array.from({length:W*H},(_,i)=>`<div class="cell" data-i="${i}"></div>`).join('');
+const roG=new ResizeObserver(()=>grid.style.setProperty('--cs',(grid.clientWidth/W)+'px'));roG.observe(grid);
+
+/* ---------- ステップのボタン ---------- */
+function ui(){
+  $('types').innerHTML=Object.entries(TYPES).map(([k,v])=>`<button class="chip${type===k?' on':''}" data-k="${k}"><span class="sw" style="background:${v.c}">${v.t}</span><span>${v.n}<small>${v.sub}</small></span></button>`).join('');
+  const z=[...Object.entries(ZONES).map(([k,v])=>['zone',k,v]),...Object.entries(TERR).map(([k,v])=>['terrain',k,v])];
+  $('zones').innerHTML=z.map(([t,k,v])=>`<button class="chip${mode===t&&sel===k?' on':''}" data-t="${t}" data-k="${k}"><span class="sw" style="background:${v.c}"></span><span>${v.n}<small>${v.sub}</small></span></button>`).join('')+`<button class="chip${mode==='erase'?' on':''}" data-t="erase"><span class="sw" style="background:#fff">✕</span><span>けす<small>まちがえたら</small></span></button>`;
+  $('mibun').innerHTML=MIBUN.map(m=>`<button data-m="${m.k}" class="${mibun===m.k?'on':''}">${m.n}</button>`).join('');
+  $('builds').innerHTML=Object.entries(B).filter(([,d])=>d.m===mibun).map(([k,d])=>`<button class="chip${mode==='build'&&sel===k?' on':''}" data-k="${k}"><span class="sw" style="background:${ZONES[MIB[d.m].z].c}">${tile(k)}</span><span>${d.n}<small>${d.pop?d.pop+'人':'人は住まない'}</small></span></button>`).join('')+`<button class="chip${mode==='erase'?' on':''}" data-t="erase"><span class="sw" style="background:#fff">✕</span><span>けす<small>建物をこわす</small></span></button>`;
+}
+$('types').onclick=e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.k;pushHist();
+  if(type==='free')blank();else{GEN[type]();cells.forEach(c=>c.b=null)}
+  drawAll();save();ui();nowStep(type==='free'?2:3);
+  if(type!=='free'){mibun='samurai';pickFirst()}
+  say(TYPES[type].n+'をえらんだよ',TYPES[type].msg+(type==='free'?'':' 範囲はもう入っているから、③で建物を建てよう！'))};
+$('peek').onclick=()=>{if(type==='free')type='joka';pushHist();GEN[type]();drawAll();save();ui();nowStep(4);say(TYPES[type].n+'の完成形','これがおてほん。④で立体にしてみよう！自分の町とくらべてみてね。','good')};
+$('zones').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.t;sel=b.dataset.k||null;ui();nowStep(2);
+  if(mode==='erase')say('けす','なぞったところの建物→色の順に消えるよ。');
+  else{const v=(mode==='zone'?ZONES:TERR)[sel];say(v.n+'をぬる',mode==='zone'?`地図をなぞって「${v.n}」の範囲をぬろう。江戸では身分ごとに住む場所が分けられていたよ。`:sel==='river'?'川や城のまわりの堀をつくろう。江戸は川や水路が多い町だったんだ。':'道をつくろう。日本橋からは全国へ五街道がのびていたよ。')}};
+$('fude').onclick=()=>{fat=!fat;$('fude').textContent='ふで：'+(fat?'ふとい':'ほそい');$('fude').classList.toggle('on',!fat)};
+function pickFirst(){mode='build';sel=Object.keys(B).find(k=>B[k].m===mibun);ui()}
+$('mibun').onclick=e=>{const b=e.target.closest('button');if(!b)return;mibun=b.dataset.m;pickFirst();nowStep(3);const m=MIB[mibun];say(m.n+'をえらんだよ',`${m.n}の建物は「${ZONES[m.z].n}」にだけ建てられる。地図をタップして建てよう！`)};
+$('builds').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t==='erase'){mode='erase';sel=null;ui();say('けす','タップした建物がなくなるよ。');return}mode='build';sel=b.dataset.k;ui();nowStep(3);say(B[sel].n,B[sel].tip)};
+$('undo').onclick=()=>{if(!hist.length){say('もどせないよ','これより前の状態はないよ。');return}cells=JSON.parse(hist.pop());drawAll();save()};
+let armT;
+$('clear').onclick=()=>{const b=$('clear');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='本当にけす？';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='ぜんぶけす'},3000);return}
+  b.classList.remove('arm');b.textContent='ぜんぶけす';pushHist();blank();drawAll();save();nowStep(1);say('まっさらになったよ','①から始めよう。「ひとつもどす」で元にもどせるよ。')};
+$('tname').oninput=()=>{$('name3d').textContent=$('tname').value;save();stats()};
+$('tname').onfocus=()=>nowStep(5);
+
+/* ---------- ぬる・建てる ---------- */
+const nearTo=(i,f)=>{const r=Math.floor(i/W),c=i%W;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){if(!a&&!b)continue;const rr=r+a,cc=c+b;if(rr>=0&&rr<H&&cc>=0&&cc<W&&f(cells[rr*W+cc]))return true}return false};
+function castleDist(i){const k=cells.findIndex(c=>c.b==='castle');return k<0?99:Math.max(Math.abs(Math.floor(i/W)-Math.floor(k/W)),Math.abs(i%W-k%W))}
+function brushArea(i){if(!fat||mode==='build')return[i];const r=Math.floor(i/W),c=i%W,o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const rr=r+a,cc=c+b;if(rr>=0&&rr<H&&cc>=0&&cc<W)o.push(rr*W+cc)}return o}
+let changed=false;
+function apply(i){
+  for(const j of brushArea(i)){const c=cells[j];
+    if(mode==='zone'){if(c.z===sel&&!c.t)continue;c.z=sel;c.t=null;if(c.b&&MIB[B[c.b].m].z!==sel)c.b=null}
+    else if(mode==='terrain'){if(c.t===sel)continue;c.t=sel;c.b=null}
+    else if(mode==='erase'){if(c.b)c.b=null;else if(c.t)c.t=null;else if(c.z)c.z=null;else continue}
+    else if(mode==='build'){if(!place(j))continue}
+    else continue;
+    changed=true;renderCell(j)}
+}
+function place(j){
+  const c=cells[j],d=B[sel],m=MIB[d.m];
+  if(c.b===sel)return false;
+  if(c.t){say('ここには建てられない',`${TERR[c.t].n}の上には建てられないよ。`,'warn');return false}
+  if(!c.z){say('まだ範囲が決まっていないよ','②で、ここをだれの土地にするか先に決めよう。','warn');return false}
+  if(c.z!==m.z){say(`${m.n}は${ZONES[c.z].n}に住めない！`,`${m.n}の建物は「${ZONES[m.z].n}」だけ。江戸では身分によって住む場所が分けられていたんだ。`,'warn');return false}
+  if(d.max&&cells.some(x=>x.b===sel)){say(d.n+'は1つだけ','もう建っているよ。動かしたいときは「けす」でこわしてから建て直そう。','warn');return false}
+  c.b=sel;
+  if(sel==='kura'&&nearTo(j,x=>x.t==='river'))say('川のそばの蔵！','船で荷物を運び入れられるね。江戸の川ぞいには蔵がずらりと並んでいたよ。','good');
+  else if(sel==='daimyo'&&castleDist(j)<=5)say('城の近くに大名屋敷','将軍が大名を見はりやすく、城を守る役目にもなったよ。','good');
+  else if(sel==='castle'&&nearTo(j,x=>x.t==='river'))say('堀に守られた城','水でかこむと敵が攻めにくい。江戸城も何重もの堀で守られていたよ。','good');
+  else say(d.n+'を建てたよ',d.tip);
+  return true;
+}
+let painting=false,last=-1,pid=null;
+grid.addEventListener('pointerdown',e=>{const el=e.target.closest('.cell');if(!el)return;e.preventDefault();
+  if(!mode){say('まず道具をえらぼう','②で土地の色、または③で建物をえらんでから地図をさわってね。','warn');return}
+  pid=e.pointerId;try{grid.setPointerCapture(pid)}catch(_){}pushHist();changed=false;painting=true;last=+el.dataset.i;apply(last)});
+grid.addEventListener('pointermove',e=>{if(!painting||e.pointerId!==pid||(mode==='build'&&sel==='castle'))return;
+  const el=document.elementFromPoint(e.clientX,e.clientY),cell=el&&el.closest&&el.closest('.cell');if(!cell||!grid.contains(cell))return;const i=+cell.dataset.i;if(i!==last){last=i;apply(i)}});
+const end=()=>{if(!painting)return;painting=false;if(!changed)hist.pop();else{save();stats()}};
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>grid.addEventListener(ev,end));
+
+/* ---------- サンプルの街並み ---------- */
+const at=(r,c)=>cells[r*W+c];
+const GEN={
+  joka(){blank();
+    const cx=9,cy=7,R=8,rx=r=>Math.round(W*.74+Math.sin(r*.6)*1.2),ry=13;
+    for(let r=0;r<H;r++)for(let c=0;c<W;c++){const d=Math.max(Math.abs(c-cx),Math.round(Math.abs(r-cy)*1.2)),x=rx(r),C=at(r,c);
+      if(c===x||c===x+1){C.t='river';C.z='chonin';continue}
+      if(r>=H-2||c<=1||c>=W-2)C.z='noson';else if(c>=x-2&&c<=x+3)C.z='chonin';else if(r<=3&&c<=5)C.z='jisha';else if(d<=R)C.z='buke';else if(r<cy)C.z='jisha';else C.z='chonin';
+      if(d===2&&!(r===cy+2&&c===cx))C.t='river'}
+    for(let c=2;c<W-2;c++)if(!at(ry,c).t||c===rx(ry)||c===rx(ry)+1)at(ry,c).t='road';
+    for(let r=cy+2;r<ry;r++)if(!at(r,cx).t||r===cy+2)at(r,cx).t='road';
+    at(cy,cx).b='castle';
+    cells.forEach((C,i)=>{const r=Math.floor(i/W),c=i%W;if(C.t||C.b)return;const d=Math.max(Math.abs(c-cx),Math.round(Math.abs(r-cy)*1.2)),h=hsh(r,c);
+      if(C.z==='buke'){if(d<=4){if((r+c)%2===0)C.b='daimyo'}else if(h<3)C.b='hatamoto';else if(h<4)C.b='daimyo'}
+      else if(C.z==='chonin'){if(nearTo(i,x=>x.t==='river')&&h<3)C.b='kura';else if(h<7)C.b='nagaya';else if(h<9)C.b='shoka';else C.b='yuya'}
+      else if(C.z==='jisha'){if(h<4)C.b='tera';else if(h<6)C.b='jinja'}
+      else if(C.z==='noson')C.b=h<5?'ta':h<8?'hata':h<9?'noka':null})},
+  monzen(){blank();
+    const cx=11,ry=11;
+    for(let r=0;r<H;r++)for(let c=0;c<W;c++){const C=at(r,c);
+      if(c===0||r===H-1||c===W-1)C.z='noson';
+      else if(r>=1&&r<=5&&Math.abs(c-cx)<=5)C.z='jisha';
+      else if(c>=1&&c<=4&&r>=7)C.z='buke';
+      else C.z='chonin';
+      if(c===W-3||c===W-2)C.t='river'}
+    for(let r=4;r<=H-2;r++)at(r,cx).t='road';
+    for(let c=1;c<=W-2;c++)at(ry,c).t='road';
+    [[2,cx],[2,cx-3],[2,cx+3]].forEach(([r,c])=>at(r,c).b='tera');at(4,cx+4).b='jinja';at(4,cx-4).b='jinja';
+    cells.forEach((C,i)=>{const r=Math.floor(i/W),c=i%W;if(C.t||C.b)return;const h=hsh(r,c);
+      const onMain=(Math.abs(c-cx)===1&&r>=6)||Math.abs(r-ry)===1;
+      if(C.z==='chonin'){if(nearTo(i,x=>x.t==='river')&&h<7)C.b='kura';else if(onMain)C.b=h<8?'shoka':'yuya';else if(h<6)C.b='nagaya';else if(h<7)C.b='shoka';else if(h<8)C.b='yuya'}
+      else if(C.z==='buke'){if(h<6)C.b='hatamoto'}
+      else if(C.z==='noson')C.b=h<2?'noka':h<7?'ta':'hata'})},
+  noson(){blank();
+    const rx=r=>Math.round(W*.62+Math.sin(r*.55)*2),ry=9,vx=7;
+    for(let r=0;r<H;r++)for(let c=0;c<W;c++){const C=at(r,c);C.z=(r>=1&&r<=3&&c>=2&&c<=6)?'jisha':'noson';if(c===rx(r))C.t='river'}
+    for(let c=0;c<W;c++)at(ry,c).t='road';
+    for(let r=ry+1;r<H;r++)at(r,vx).t='road';
+    at(2,3).b='tera';at(2,5).b='jinja';
+    cells.forEach((C,i)=>{const r=Math.floor(i/W),c=i%W;if(C.t||C.b||C.z!=='noson')return;const h=hsh(r,c);
+      const byRoad=(Math.abs(r-ry)===1&&c>=3&&c<=12)||(Math.abs(c-vx)===1&&r>ry);
+      if(byRoad&&h<6)C.b='noka';else if(Math.abs(c-rx(r))<=3)C.b=h<8?'ta':null;else C.b=h<4?'hata':h<7?'ta':null})}
+};
+
+/* ---------- くらべる ---------- */
+function stats(){
+  const A={buke:0,chonin:0,jisha:0,noson:0},P={samurai:0,chonin:0,jisha:0,hyakusho:0},N={};
+  cells.forEach(c=>{if(c.z&&!c.t)A[c.z]++;if(c.b){P[B[c.b].m]+=B[c.b].pop;N[c.b]=(N[c.b]||0)+1}});
+  const city=A.buke+A.chonin+A.jisha,pc=k=>city?Math.round(A[k]/city*100):0;
+  $('cityCells').textContent=city?`町の広さ ${city}マス`:'';
+  $('barMine').innerHTML=city?[['buke','武家'],['jisha','寺社'],['chonin','町人']].map(([k,n])=>`<span style="width:${A[k]/city*100}%;background:var(--z-${k})">${pc(k)>=14?n+' '+pc(k)+'%':pc(k)>=7?pc(k)+'%':''}</span>`).join(''):'<span style="width:100%;color:var(--sub)">まだ町がないよ</span>';
+  const dB=A.buke?P.samurai/A.buke:0,dC=A.chonin?P.chonin/A.chonin:0;
+  let m=`住んでいる人：武士 ${P.samurai.toLocaleString()}人・町人 ${P.chonin.toLocaleString()}人・百姓 ${P.hyakusho.toLocaleString()}人。`;
+  if(dB&&dC){const x=dC/dB;m+=x>=1.2?`<br>町人地は武家地の <b>約${x.toFixed(1)}倍</b> ぎゅうぎゅう！ほんものの江戸でも、町人はせまい土地にたくさん住んでいたよ。`:x<=.8?'<br>武家地のほうがこみあっているね。ほんものの江戸は反対だった。長屋をふやすとどうなる？':'<br>武家地と町人地のこみぐあいは同じくらい。ほんものの江戸とくらべてみよう。'}
+  else if(!P.samurai&&P.hyakusho)m+='<br>武士がいない村だね。城下町とくらべて、どんなちがいがあるかな？';
+  $('dens').innerHTML=m;
+  SH=shareCalc();HI=history();renderPol();renderHist();
+  const daiNear=cells.filter((c,i)=>c.b==='daimyo'&&castleDist(i)<=5).length,kuraR=cells.filter((c,i)=>c.b==='kura'&&nearTo(i,x=>x.t==='river')).length;
+  const M=[['武家地・町人地・寺社地・農村の4つの範囲をつくる',A.buke&&A.chonin&&A.jisha&&A.noson],['江戸城を建てる',N.castle],['城のまわり（5マス以内）に大名屋敷を3つ',daiNear>=3],['町人地に長屋を4つ、商家を3つ',(N.nagaya||0)>=4&&(N.shoka||0)>=3],['川のとなりに蔵を2つ',kuraR>=2],['お寺と神社をあわせて3つ',(N.tera||0)+(N.jinja||0)>=3],['農村に田んぼを5マス',(N.ta||0)>=5],['立体にして、町に名前をつける',was3D&&$('tname').value.trim()],['町の人の評判を★4以上にする',lastScore>=4],['人口の80%を百姓にする（75〜85%）',SH.share>=.75&&SH.share<=.85],['江戸城を建てて、1868年まで安定度50以上で幕府を続ける',HI.ok]];
+  $('missions').innerHTML=M.map(([t,ok])=>`<li class="${ok?'ok':''}">${t}</li>`).join('');
+}
+
+/* ---------- 江戸の政治と260年のれきし ---------- */
+let SH={share:0,P:{},total:0},HI={S:[],P:[],ev:[],fall:null,ok:false,drift:0,why:[]},hYear=1603,playing=false,pT0=0,pY0=1603;
+const Y0=1603,Y1=1868;
+function shareCalc(){const P={samurai:0,chonin:0,jisha:0,hyakusho:0};cells.forEach(c=>{if(c.b)P[B[c.b].m]+=B[c.b].pop});const total=P.samurai+P.chonin+P.jisha+P.hyakusho;return{P,total,share:total?P.hyakusho/total:0}}
+function renderPol(){
+  document.querySelectorAll('#sankin button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===POL.sankin));
+  document.querySelectorAll('#nengu button').forEach(b=>b.classList.toggle('on',b.dataset.v===POL.nengu));
+  const {P,total,share}=SH,pc=k=>total?P[k]/total*100:0;
+  $('shareNum').textContent=total?`百姓 ${Math.round(share*100)}%`:'';
+  $('shareMine').innerHTML=total?[['hyakusho','百姓','var(--z-noson)'],['samurai','武士','var(--z-buke)'],['chonin','町人','var(--z-chonin)'],['jisha','寺社','var(--z-jisha)']].map(([k,n,c])=>`<span style="width:${pc(k)}%;background:${c}">${pc(k)>=14?n+' '+Math.round(pc(k))+'%':''}</span>`).join(''):'<span style="width:100%;color:var(--sub)">まだだれも住んでいないよ</span>';
+  const farms=Math.max(0,Math.ceil(((P.samurai+P.chonin+P.jisha)*4-P.hyakusho)/120));
+  $('shareNote').innerHTML=!total?'③で建物を建てると、人口の割合が出るよ。':share<.75&&farms>150?`百姓は今 <b>${Math.round(share*100)}%</b>。80%にするには農家が <b>約${farms}マス</b> 必要で、この地図には入りきらない！城下町だけでは80%にならないんだ。日本全体では、町より村のほうがずっと多かったんだね。`:share<.75?`百姓は今 <b>${Math.round(share*100)}%</b>。80%にするには、あと農家が <b>約${farms}マス</b> 必要！城下町は武士や町人が多いけれど、日本全体では村がほとんどだったんだ。`:share>.85?`百姓が <b>${Math.round(share*100)}%</b>。江戸時代の日本より百姓の割合が高い、村ばかりの土地だね。`:`百姓が <b>${Math.round(share*100)}%</b>。江戸時代の日本全体と同じくらい！`;
+}
+document.getElementById('sankin').onclick=e=>{const b=e.target.closest('button');if(!b)return;POL.sankin=b.dataset.v==='1';save();stats()};
+document.getElementById('nengu').onclick=e=>{const b=e.target.closest('button');if(!b)return;POL.nengu=b.dataset.v;save();stats()};
+function history(){
+  const m=metrics(),sec=m.N('bugyosho')+m.N('jishinban')>0,few=SH.total&&SH.share<.75;
+  const famine=()=>{let d=-15,r=[];if(m.N('kura')>=2){d+=7;r.push('蔵2つ以上にたくわえた米で助け合い、被害が軽くなった')}if(POL.nengu==='6'){d-=5;r.push('年貢が重く、百姓がさらに苦しんだ')}return[d,r.length?r.join('。'):'米をたくわえる蔵（2つ以上）がなく、被害が大きかった']};
+  const EV=[
+    {y:1603,n:'江戸幕府がひらかれる',t:'徳川家康が江戸に幕府をひらいた。',f:()=>[0,'ここからスタート！']},
+    {y:1615,n:'武家諸法度',t:'大名が守るきまりをつくった。',f:()=>m.castle&&m.N('daimyo')>=3?[10,'江戸城と大名屋敷（3家以上）がそろい、大名をまとめられた']:[-5,'江戸城か大名屋敷（3家以上）が足りず、大名をまとめにくかった']},
+    {y:1635,n:'参勤交代の制度化',t:'大名は1年おきに、江戸と自分の領地を行き来することになった。',f:()=>POL.sankin?[10,'大名がお金と時間を使い、幕府にさからう力が弱まった']:[-10,'参勤交代をしないので、大名が力をたくわえた']},
+    {y:1637,n:'島原・天草一揆',t:'重い年貢などに苦しんだ人々が立ち上がった。',f:()=>POL.nengu==='6'?[-20,'年貢が六公四民で重く、不満がとても大きかった']:POL.nengu==='5'?[-8,'年貢が五公五民で、不満が出た']:[-3,'年貢が軽めなので、不満は小さかった']},
+    {y:1657,n:'明暦の大火',t:'江戸の町の大部分が焼けた大きな火事。このあと広い道や空き地がつくられた。',f:()=>{let d=-18,r=[];if(m.N('bugyosho')){d+=5;r.push('町奉行所の指図')}if(m.N('jishinban')){d+=4;r.push('自身番の見はり')}if(m.river){d+=3;r.push('火をさえぎる川や堀')}if(m.N('kura')){d+=3;r.push('品物を守る蔵')}return[d,r.length?r.join('・')+'のおかげで、被害が少しへった':'火事にそなえるもの（奉行所・自身番・川や堀・蔵）がなく、被害が大きかった']}},
+    {y:1716,n:'享保の改革',t:'8代将軍の徳川吉宗が、米をふやしてむだづかいをへらす改革をした。',f:()=>m.N('ta')>=5?[10,'田んぼが5マス以上あり、米がふえて幕府のお金がうるおった']:[2,'田んぼが少なく、改革の効果が小さかった']},
+    {y:1782,n:'天明の飢饉',t:'冷害や浅間山の噴火で米がとれず、多くの人が苦しんだ。',f:famine},
+    {y:1833,n:'天保の飢饉',t:'ふたたび米がとれない年が続いた。',f:famine},
+    {y:1853,n:'黒船来航',t:'アメリカのペリーが黒船で来て、国を開くよう求めた。',f:()=>[-10,'どんな町でも、外国の力に幕府はゆれた']},
+    {y:1867,n:'大政奉還',t:'15代将軍の徳川慶喜が、政治を朝廷に返した。',f:()=>[0,'約260年続いた江戸幕府が終わりをむかえる']}
+  ].map(e=>{const[d,r]=e.f();return{...e,d,r}});
+  const driftAt=y=>{let d=.05;if(POL.nengu==='4')d+=y<1700?.12:-.12;else if(POL.nengu==='6')d-=.15;if(!sec)d-=.08;if(few)d-=.06;if(!POL.sankin&&y>=1635)d-=.06;return d};
+  const why=[];if(POL.nengu==='6')why.push('年貢が重い');if(POL.nengu==='4')why.push('四公六民は1700年ごろから財政難');if(!sec)why.push('治安の建物がない');if(few)why.push('百姓が少ない');if(!POL.sankin)why.push('参勤交代をしない');
+  let S=m.castle?60:30,fall=null;const SA=[],PA=[],tot=SH.total;
+  for(let y=Y0;y<=Y1;y++){
+    if(y>Y0&&fall===null)S+=driftAt(y);
+    if(fall===null)EV.filter(e=>e.y===y).forEach(e=>{S+=e.d});
+    S=Math.max(0,Math.min(100,S));if(S<=0&&fall===null)fall=y;if(fall!==null)S=0;
+    SA.push(S);PA.push(Math.round(tot*(y<=1720?.4+.6*(y-Y0)/117:1)));
+  }
+  return{S:SA,P:PA,ev:EV,fall,ok:m.castle&&fall===null&&SA[SA.length-1]>=50,why,drift:driftAt(1650)};
+}
+function renderHist(){
+  const y=hYear,i=y-Y0,S=HI.S[i]??0;
+  $('hYear').textContent=y+'年';$('hRange').value=y;
+  $('hStat').innerHTML=`幕府の安定度 <b style="color:#2f9a4a">${Math.round(S)}</b>　町の人口 <b style="color:#dd6a1f">${(HI.P[i]||0).toLocaleString()}</b>人`+(HI.why.length?`<br>毎年少しずつ下がる理由：${HI.why.join('・')}`:'<br>毎年の変化：安定（下がる理由なし）');
+  const f=HI.fall!==null&&y>=HI.fall;
+  $('hFall').hidden=!f;if(f)$('hFall').innerHTML=`<b>${HI.fall}年、幕府がたおれてしまった…</b><br>本物の江戸幕府は1868年まで続いたよ。町や政治の設定を見直して、もう一度やってみよう！`;
+  const L=HI.ev.filter(e=>e.y<=y).reverse();
+  $('nenpyo').innerHTML=L.map(e=>`<li class="${e.d>0?'plus':e.d<0?'minus':''}"><span class="d">${e.d>0?'+'+e.d:e.d<0?'−'+(-e.d):'±0'}</span><b>${e.y}年　${e.n}</b><br>${e.t}<span class="why">${HI.fall!==null&&e.y>HI.fall?'（幕府はすでにたおれている）':'→ '+e.r}</span></li>`).join('');
+  drawHist();
+}
+function drawHist(){
+  const s=$('hSvg'),w=s.clientWidth,h=s.clientHeight;if(!w||!h)return;
+  const l=34,r=w<520?12:52,t=10,b=24,X=y=>l+(y-Y0)/(Y1-Y0)*(w-l-r),pm=Math.max(1,...HI.P),YS=v=>t+(1-v/100)*(h-t-b),YP=v=>t+(1-v/pm)*(h-t-b);
+  const upto=hYear-Y0,pts=(A,f)=>A.slice(0,upto+1).map((v,k)=>`${X(Y0+k).toFixed(1)},${f(v).toFixed(1)}`).join(' ');
+  let g='';
+  [0,50,100].forEach(v=>{g+=`<line x1="${l}" x2="${w-r}" y1="${YS(v)}" y2="${YS(v)}" stroke="#eadfca" ${v===50?'stroke-dasharray="4 4"':''}/><text x="${l-6}" y="${YS(v)+4}" font-size="12" text-anchor="end" fill="#7a6a5c">${v}</text>`});
+  [1603,1700,1800,1868].forEach(y=>{g+=`<text x="${X(y)}" y="${h-6}" font-size="12" text-anchor="${y===1603?'start':y===1868?'end':'middle'}" fill="#7a6a5c">${y}</text>`});
+  if(r>20)g+=`<text x="${w-r+6}" y="${YP(pm)+4}" font-size="12" fill="#dd6a1f">${pm.toLocaleString()}人</text>`;
+  g+=`<polyline points="${pts(HI.P,YP)}" fill="none" stroke="#ff8a3d" stroke-width="3" stroke-linejoin="round"/>`;
+  g+=`<polyline points="${pts(HI.S,YS)}" fill="none" stroke="#2f9a4a" stroke-width="3.5" stroke-linejoin="round"/>`;
+  HI.ev.filter(e=>e.y<=hYear&&e.d!==0&&(HI.fall===null||e.y<=HI.fall)).forEach(e=>{g+=`<circle cx="${X(e.y)}" cy="${YS(HI.S[e.y-Y0])}" r="5" fill="${e.d>0?'#2f9a4a':'#e2463c'}" stroke="#fff" stroke-width="2"/>`});
+  if(HI.fall!==null&&hYear>=HI.fall)g+=`<text x="${X(HI.fall)}" y="${YS(0)-6}" font-size="18" font-weight="900" text-anchor="middle" fill="#e2463c">✕</text>`;
+  g+=`<line x1="${X(hYear)}" x2="${X(hYear)}" y1="${t}" y2="${h-b}" stroke="#3a2f28" stroke-width="1.5"/>`;
+  s.innerHTML=g;
+}
+const roH=new ResizeObserver(drawHist);roH.observe($('hFig'));
+function playStep(now){if(!playing)return;const y=Math.min(Y1,Math.round(pY0+(now-pT0)/12000*(Y1-Y0)));if(y!==hYear){hYear=y;renderHist()}if(y>=Y1){stopPlay();return}requestAnimationFrame(playStep)}
+function stopPlay(){playing=false;$('hPlay').textContent='▶ 再生'}
+$('hPlay').onclick=()=>{if(playing){stopPlay();return}if(hYear>=Y1)hYear=Y0;playing=true;pY0=hYear;pT0=performance.now();$('hPlay').textContent='⏸ 止める';requestAnimationFrame(playStep)};
+$('hReset').onclick=()=>{stopPlay();hYear=Y0;renderHist()};
+$('hRange').oninput=()=>{stopPlay();hYear=+$('hRange').value;renderHist()};
+
+/* ---------- 立体（ジオラマ） ---------- */
+let R3=null,was3D=false,lastScore=0,people=[],pStart=0,lastT=0;
+const GC={buke:0xfbfaf4,chonin:0xaaa69e,jisha:0xd98b68,noson:0x9dc27b,none:0xe9e3d4,river:0x5f9cc8,road:0xe6cd76};
+function init3D(){
+  const v=$('view3d'),renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  v.prepend(renderer.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1.5,.1,200),ctl=new THREE.OrbitControls(cam,renderer.domElement);
+  ctl.enableDamping=true;ctl.maxPolarAngle=1.38;ctl.minDistance=4;ctl.maxDistance=50;ctl.autoRotateSpeed=1.2;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8a7a60,.75));
+  const sun=new THREE.DirectionalLight(0xfff1d6,.8);sun.position.set(-12,20,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-18,right:18,top:14,bottom:-14,near:1,far:60});scene.add(sun);
+  const GR=new THREE.ConeGeometry(Math.SQRT1_2,1,4);GR.rotateY(Math.PI/4);
+  R3={renderer,scene,cam,ctl,G:{box:new THREE.BoxGeometry(1,1,1),roof:GR,cyl:new THREE.CylinderGeometry(.5,.5,1,10),tree:new THREE.ConeGeometry(.5,1,7),ball:new THREE.SphereGeometry(.5,12,10)},M:{},root:null,rise:[],t0:0,run:false};
+  const ro3=new ResizeObserver(()=>{const w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro3.observe(v);
+}
+const mat=hex=>R3.M[hex]||(R3.M[hex]=new THREE.MeshLambertMaterial({color:hex}));
+function put(g,geo,hex,w,h,d,x,y,z,shadow=true){const m=new THREE.Mesh(R3.G[geo],mat(hex));m.scale.set(w,h,d);m.position.set(x,y+h/2,z);m.castShadow=shadow;m.receiveShadow=true;g.add(m);return m}
+const bx=(g,hex,w,h,d,x=0,y=0,z=0)=>put(g,'box',hex,w,h,d,x,y,z),rf=(g,hex,w,h,d,y,x=0,z=0)=>put(g,'roof',hex,w,h,d,x,y,z),cy=(g,hex,w,h,x,y,z)=>put(g,'cyl',hex,w,h,w,x,y,z);
+const WALL=0xf4f1e8,ROOF=0x3d4250,WOOD=0x8a5a3a;
+const MK={
+  castle(g){bx(g,0x9a958a,1.15,.4,1.15);bx(g,WALL,.85,.38,.85,0,.4);rf(g,ROOF,1.1,.28,1.1,.78);bx(g,WALL,.62,.32,.62,0,1);rf(g,ROOF,.85,.25,.85,1.3);bx(g,WALL,.42,.3,.42,0,1.5);rf(g,ROOF,.62,.34,.62,1.78);bx(g,0xd9b44a,.5,.08,.08,0,2.08)},
+  daimyo(g){bx(g,WALL,.94,.14,.05,0,0,.45);bx(g,WALL,.94,.14,.05,0,0,-.45);bx(g,WALL,.05,.14,.94,.45);bx(g,WALL,.05,.14,.94,-.45);bx(g,WALL,.6,.26,.45,0,0,-.05);rf(g,0x4a4f5c,.76,.24,.6,.26,0,-.05);bx(g,0x3a2a20,.22,.22,.08,0,0,.45)},
+  hatamoto(g){bx(g,WALL,.55,.22,.45);rf(g,0x5a5f6a,.7,.2,.6,.22)},
+  shoka(g){bx(g,WOOD,.8,.5,.7);rf(g,ROOF,.96,.22,.86,.5);bx(g,0x22325a,.6,.12,.02,0,.24,.36)},
+  nagaya(g){bx(g,0x9b6b45,.92,.28,.42);rf(g,0x6b6f78,1,.18,.56,.28);[-.3,0,.3].forEach(x=>bx(g,0x5a3a26,.14,.18,.02,x,0,.215))},
+  kura(g){bx(g,0x2a2a2a,.6,.16,.6);bx(g,0xf6f3ea,.6,.44,.6,0,.16);rf(g,0x2a2a2a,.76,.22,.76,.6)},
+  yuya(g){bx(g,WOOD,.8,.34,.7);rf(g,ROOF,.94,.22,.84,.34);cy(g,0x6b5a4a,.1,.75,.28,0,-.22);bx(g,0xb0351c,.5,.1,.02,0,.18,.36)},
+  tera(g){bx(g,0x9a958a,.96,.08,.96);bx(g,0x5a3a26,.7,.36,.6,0,.08);rf(g,0x3a3f4a,1.05,.5,.92,.44);bx(g,0xd9b44a,.06,.12,.06,0,.92)},
+  jinja(g){bx(g,WOOD,.4,.26,.34,0,0,-.2);rf(g,0x4a4f5c,.56,.2,.5,.26,0,-.2);cy(g,0xc8392b,.06,.42,-.2,0,.28);cy(g,0xc8392b,.06,.42,.2,0,.28);bx(g,0xc8392b,.62,.05,.07,0,.42,.28);bx(g,0xc8392b,.46,.04,.05,0,.33,.28)},
+  ta(g){bx(g,0x7fae55,.96,.03,.96,0,0,0);[-.33,-.11,.11,.33].forEach(z=>bx(g,0xa6d36a,.88,.08,.07,0,.03,z))},
+  hata(g){bx(g,0x8b6a45,.96,.04,.96);[-.3,-.1,.1,.3].forEach(x=>bx(g,0x5f9a3a,.1,.1,.86,x,.04))},
+  noka(g){bx(g,0x8a6a4a,.6,.26,.46);rf(g,0xc9a865,.84,.5,.7,.26)},
+  nanushi(g){bx(g,0x7a5a3a,.8,.3,.62);rf(g,0xc9a865,1.04,.58,.84,.3);bx(g,0x8a6a4a,.94,.1,.04,0,0,.46)},
+  bugyosho(g){bx(g,WALL,.94,.16,.05,0,0,.45);bx(g,WALL,.94,.16,.05,0,0,-.45);bx(g,WALL,.05,.16,.94,.45);bx(g,WALL,.05,.16,.94,-.45);bx(g,WALL,.7,.3,.5,0,0,-.05);rf(g,0x2f3442,.88,.26,.66,.3,0,-.05);bx(g,0x1d1d1d,.34,.26,.1,0,0,.45);rf(g,0x1d1d1d,.44,.12,.18,.26,0,.45)},
+  jishinban(g){bx(g,WOOD,.4,.22,.34,.12,0,.18);rf(g,ROOF,.52,.16,.46,.22,.12,.18);cy(g,0x5a3a26,.04,1,-.3,0,-.3);cy(g,0x5a3a26,.04,1,-.1,0,-.3);bx(g,0x5a3a26,.3,.04,.2,-.2,.96,-.3);bx(g,0xd9b44a,.06,.08,.06,-.2,1,-.3)},
+  tree(g,r,c){const ox=((hsh(r,c)%3)-1)*.15,oz=((hsh(c,r)%3)-1)*.15;cy(g,0x6b4a2f,.07,.18,ox,0,oz);put(g,'tree',0x4f8a3c,.55,.6,.55,ox,.14,oz)}
+};
+function build3D(animate){
+  if(!R3)init3D();
+  const {scene}=R3;if(R3.root)scene.remove(R3.root);
+  const root=new THREE.Group();R3.root=root;R3.rise=[];
+  const base=new THREE.Mesh(R3.G.box,mat(0x5b4a36));base.scale.set(W+.8,.5,H+.8);base.position.set(0,-.55,0);base.receiveShadow=true;root.add(base);
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cells.forEach((C,i)=>{const r=Math.floor(i/W),c=i%W,x=c-W/2+.5,z=r-H/2+.5;
+    const key=C.t||C.z||'none',gt=C.t==='river'?-.12:C.t==='road'?.02:0;
+    const g0=new THREE.Mesh(R3.G.box,mat(GC[key]));g0.scale.set(1,.3,1);g0.position.set(x,gt-.15,z);g0.receiveShadow=true;root.add(g0);
+    let k=C.b;if(!k&&!C.t&&((C.z==='noson'&&hsh(r,c)<2)||(C.z==='buke'&&hsh(r,c)<1)))k='tree';
+    if(!k)return;
+    const g=new THREE.Group();g.position.set(x,0,z);MK[k](g,r,c);root.add(g);
+    if(animate&&!reduce){g.scale.y=.001;g.userData.d=Math.hypot(x,z)*45+hsh(r,c)*20;R3.rise.push(g)}});
+  scene.add(root);R3.t0=performance.now();
+  spawnPeople(root,animate&&!reduce?1900:300);
+}
+function loop(){
+  if(!is3D){R3.run=false;return}
+  requestAnimationFrame(loop);
+  if(R3.rise.length){const now=performance.now();let done=true;for(const g of R3.rise){const p=Math.min(1,Math.max(0,(now-R3.t0-g.userData.d)/650));g.scale.y=Math.max(.001,1-Math.pow(1-p,3));if(p<1)done=false}if(done)R3.rise=[]}
+  updatePeople();
+  R3.ctl.update();R3.renderer.render(R3.scene,R3.cam);
+}
+/* ---------- 町の人と口コミ ---------- */
+const ROLES={
+  samurai:{n:'武士',z:'buke',kim:0x2d3f6e,col:'#22325a',k:2},
+  merchant:{n:'商人',z:'chonin',kim:0x8a5a3a,col:'#8a5a3a',k:1},
+  craft:{n:'職人',z:'chonin',kim:0x3f6f8f,col:'#3f6f8f',k:1},
+  child:{n:'町の子ども',z:'chonin',kim:0xe0708f,col:'#c4506f',k:1,small:1},
+  monk:{n:'お坊さん',z:'jisha',kim:0x6b6b6b,col:'#b0351c',k:1,bald:1},
+  farmer:{n:'百姓',z:'noson',kim:0x5f7a34,col:'#3c6a1f',k:2,hat:1}
+};
+function metrics(){
+  const N={},A={buke:0,chonin:0,jisha:0,noson:0};cells.forEach(c=>{if(c.b)N[c.b]=(N[c.b]||0)+1;if(c.z&&!c.t)A[c.z]++});
+  const idx=k=>cells.map((c,i)=>c.b===k?i:-1).filter(i=>i>=0),kc=cells.findIndex(c=>c.b==='castle');
+  const nearR=i=>nearTo(i,x=>x.t==='river'),nearRd=i=>nearTo(i,x=>x.t==='road');
+  const within=(i,n)=>{const r=Math.floor(i/W),c=i%W;for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const rr=r+a,cc=c+b;if(rr>=0&&rr<H&&cc>=0&&cc<W&&at(rr,cc).t==='river')return true}return false};
+  let pS=0,pC=0;cells.forEach(c=>{if(c.b&&B[c.b].m==='samurai')pS+=B[c.b].pop;if(c.b&&B[c.b].m==='chonin')pC+=B[c.b].pop});
+  const dB=A.buke?pS/A.buke:0,dC=A.chonin?pC/A.chonin:0;
+  return{N:k=>N[k]||0,A,city:A.buke+A.chonin+A.jisha,castle:kc>=0,moat:kc>=0&&within(kc,2),daiNear:idx('daimyo').filter(i=>castleDist(i)<=5).length,
+    kuraRiver:idx('kura').filter(nearR).length,shopRoad:idx('shoka').filter(nearRd).length,roads:cells.filter(c=>c.t==='road').length,river:cells.some(c=>c.t==='river'),
+    taRiver:idx('ta').filter(i=>within(i,3)).length,teraEdge:idx('tera').filter(i=>castleDist(i)>=6).length,dens:dB?dC/dB:0}
+}
+const REV={
+  samurai:m=>[!m.castle&&!m.N('daimyo')&&!m.N('hatamoto')&&[1,'城も屋敷もないとは…どこに住めばよいのだ？'],!m.castle&&[3,'城はないが、落ち着いた屋敷町でござる。'],m.castle&&!m.moat&&[2,'城のまわりに堀がないぞ。守りが心配でござる。'],m.city&&m.A.buke/m.city<.4&&[2,'武家地がせまいのう。家来の屋敷が建てられぬ。'],m.daiNear>=3&&[5,'大名屋敷が城のまわりにそろっておる。見事な守りでござる！'],m.moat&&[4,'堀に守られた城。これなら安心でござる。'],[3,'まずまずの城下町でござるな。']],
+  merchant:m=>[!m.N('shoka')&&[1,'店が一つもねえ！これじゃ商売にならねえよ。'],!m.roads&&[2,'道がないから、荷物を運ぶのがひと苦労だ。'],m.kuraRiver>=1&&[5,'川ぞいに蔵がある！船で荷物を運べて大助かりだ。'],m.shopRoad>=2&&[5,'表通りに店が並んで、お客がどんどん来るねえ！'],m.N('kura')&&!m.kuraRiver&&[3,'蔵が川から遠いなあ。荷物運びがたいへんだ。'],[3,'もっと店が増えると、にぎやかになるんだがなあ。']],
+  craft:m=>[!m.N('nagaya')&&[1,'住む長屋がねえ！どこで寝りゃいいんだ。'],m.N('nagaya')&&!m.N('yuya')&&[2,'湯屋がないから、仕事のあとにひと風呂あびられねえ。'],m.N('yuya')&&[5,'仕事帰りに湯屋でさっぱり。いい町だねえ！'],m.dens>=1.5&&[4,'長屋はぎゅうぎゅうだけど、にぎやかで楽しいぜ。'],[4,'長屋のみんなで助け合ってくらしてるよ。']],
+  child:m=>[m.N('jinja')&&[5,'神社のお祭りが楽しみ！'],!m.N('jinja')&&[3,'お祭りができる神社があったらいいのになあ。'],m.N('shoka')>=3&&[4,'お店がいっぱいで、見て回るのが楽しい！'],[4,'路地で友だちと遊ぶのが好き！']],
+  monk:m=>[!m.N('tera')&&[1,'寺がない…人々の心のよりどころが必要じゃ。'],m.N('tera')>=3&&[5,'お参りの人がたくさん来てくれて、ありがたいのう。'],m.teraEdge>=1&&[5,'町はずれの静かなお寺。修行にぴったりじゃ。'],[4,'ここでみなの幸せを願っておるよ。']],
+  farmer:m=>[!m.N('ta')&&!m.N('hata')&&[1,'田んぼも畑もないと、作物がつくれないべ。'],POL.nengu==='6'&&[2,'年貢が重すぎて、くらしが苦しいべ…'],POL.nengu==='4'&&[5,'年貢が軽くて助かるべ！'],!m.N('noka')&&[2,'住む家がないべ。農家を建ててほしいなあ。'],m.N('ta')&&!m.river&&[2,'川がないと、田んぼに水が入れられないべ。'],m.taRiver>=3&&[5,'川の水が引けるから、米がよく育つべ！'],m.N('ta')&&m.taRiver<3&&[3,'田んぼが川から遠くて、水やりがたいへんだべ。'],[4,'みんなで助け合って、年貢の米をつくってるべ。']]
+};
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const walkable=(role,r,c)=>{if(r<0||r>=H||c<0||c>=W)return false;const C=at(r,c);if(C.t==='river')return false;if(C.t==='road')return true;return C.z===role.z&&(!C.b||!!B[C.b].flat)};
+function makePerson(role){
+  const g=new THREE.Group(),sk=0xf1c9a0;
+  put(g,'cyl',role.kim,.17,.22,0,0,0);put(g,'cyl',0xe8dcc0,.175,.035,0,.11,0);
+  put(g,'ball',sk,.13,.13,.13,0,.22,0);
+  if(!role.bald)put(g,'ball',0x1d1d1d,.135,.08,.135,0,.27,-.01);
+  if(role.k===2&&role.z==='buke'){bx(g,0x1d1d1d,.04,.04,.09,0,.33,0);const sw=bx(g,0x2a2a2a,.02,.02,.24,.1,.08,.02);sw.rotation.x=.4}
+  if(role.hat)put(g,'tree',0xd8b56a,.32,.1,.32,0,.31,0);
+  if(role.small)g.scale.setScalar(.75);
+  return g;
+}
+function spawnPeople(root,delay){
+  $('bubbles').innerHTML='';people=[];
+  const m=metrics(),out=[];
+  Object.entries(ROLES).forEach(([key,role])=>{
+    if(!m.A[role.z])return;
+    const spots=cells.map((_,i)=>i).filter(i=>walkable(role,Math.floor(i/W),i%W)&&cells[i].z===role.z);
+    const pool=spots.length?spots:cells.map((_,i)=>i).filter(i=>cells[i].t==='road');
+    if(!pool.length)return;
+    const list=REV[key](m).filter(Boolean);
+    for(let n=0;n<role.k;n++){
+      const i=pool[Math.floor(Math.random()*pool.length)],[st,tx]=list[0][0]<=1?list[0]:list[Math.min(n,list.length-1)];
+      const g=makePerson(role);g.visible=false;root.add(g);
+      const el=document.createElement('div');el.className='say';el.style.setProperty('--c',role.col);
+      el.innerHTML=`<i>${role.n}<em>${stars(st)}</em></i>${tx}`;$('bubbles').appendChild(el);
+      const p={role,g,el,st,tx,r:Math.floor(i/W),c:i%W,ox:(Math.random()-.5)*.4,oz:(Math.random()-.5)*.4,p:1,wait:Math.random()*2,force:0};
+      p.tr=p.r;p.tc=p.c;people.push(p);out.push(p)}
+  });
+  pStart=performance.now()+delay;lastT=performance.now();
+  lastScore=out.length?Math.round(out.reduce((a,p)=>a+p.st,0)/out.length*10)/10:0;
+  $('score3d').innerHTML=out.length?`町の評判<b>${stars(Math.round(lastScore))}</b>${lastScore.toFixed(1)}`:'';
+  $('revScore').textContent=out.length?`${stars(Math.round(lastScore))} ${lastScore.toFixed(1)}`:'';
+  $('revs').innerHTML=out.length?out.map((p,k)=>`<li data-k="${k}" style="--c:${p.role.col}"><b>${p.role.n}</b><em>${stars(p.st)}</em><br>${p.tx}</li>`).join(''):'<li style="--c:#ccc">だれも住んでいないみたい…</li>';
+  stats();
+}
+$('revs').onclick=e=>{const li=e.target.closest('li[data-k]');if(!li||!is3D)return;const p=people[+li.dataset.k];if(p)p.force=performance.now()+5000};
+const V3=window.THREE?new THREE.Vector3():null;
+function updatePeople(){
+  const now=performance.now(),dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  if(!people.length||now<pStart)return;
+  const v=$('view3d'),w=v.clientWidth,h=v.clientHeight,t=(now-pStart)/1000,slot=Math.floor(t/2.6),n=people.length;
+  people.forEach((p,k)=>{
+    p.g.visible=true;
+    if(p.wait>0){p.wait-=dt;p.g.position.y=0}
+    else{
+      if(p.p>=1){p.r=p.tr;p.c=p.tc;
+        const opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[p.r+a,p.c+b]).filter(([r,c])=>walkable(p.role,r,c));
+        if(opts.length){const o=opts[Math.floor(Math.random()*opts.length)];p.tr=o[0];p.tc=o[1];p.p=0}
+        if(Math.random()<.25)p.wait=.8+Math.random()*1.5}
+      if(p.p<1)p.p=Math.min(1,p.p+dt*.9);
+      p.g.position.y=p.p<1?Math.abs(Math.sin(now/90))*.03:0}
+    const x0=p.c-W/2+.5+p.ox,z0=p.r-H/2+.5+p.oz,x1=p.tc-W/2+.5+p.ox,z1=p.tr-H/2+.5+p.oz;
+    p.g.position.x=x0+(x1-x0)*p.p;p.g.position.z=z0+(z1-z0)*p.p;
+    if(x1!==x0||z1!==z0)p.g.rotation.y=Math.atan2(x1-x0,z1-z0);
+    const show=p.force>now||((slot-k)%n+n)%n<2;
+    V3.set(p.g.position.x,.62,p.g.position.z).project(R3.cam);
+    const ok=V3.z<1&&Math.abs(V3.x)<1.05&&Math.abs(V3.y)<1.05;
+    p.el.style.left=((V3.x+1)/2*w)+'px';p.el.style.top=((1-V3.y)/2*h)+'px';
+    p.el.classList.toggle('on',ok&&show);
+  });
+}
+function show3D(on,animate){
+  if(on&&!(window.THREE&&THREE.OrbitControls)){say('立体が読みこめないよ','インターネットにつながっているか確かめて、ページを読みこみ直してね。','warn');return}
+  is3D=on;$('grid').hidden=on;$('view3d').hidden=!on;$('spin').hidden=!on;$('v2d').classList.toggle('on',!on);$('v3d').classList.toggle('on',on);
+  if(on){const first=!R3;build3D(animate);if(first||animate){R3.cam.position.set(0,15,17);R3.ctl.target.set(0,0,0)}
+    $('name3d').textContent=$('tname').value;was3D=true;stats();
+    if(!R3.run){R3.run=true;requestAnimationFrame(loop)}
+    say('町が立ち上がったよ！','町の人たちが出てきて、口コミをしゃべりだすよ。⑤の口コミ一覧もチェックしよう！','good');nowStep(5)}
+  else{say('平面図にもどったよ','建物を足したら、また④で立体にしてみよう。');R3&&R3.ctl&&(R3.ctl.autoRotate=false,$('spin').classList.remove('on'))}
+}
+document.querySelector('.steps').addEventListener('click',e=>{const st=e.target.closest('.step');if(is3D&&e.target.closest('button')&&st&&+st.dataset.step<=3)show3D(false)},true);
+$('go').onclick=()=>{show3D(true,true);try{$('view3d').scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}};
+$('v3d').onclick=()=>show3D(true,false);
+$('v2d').onclick=()=>show3D(false);
+$('spin').onclick=()=>{if(!R3)return;R3.ctl.autoRotate=!R3.ctl.autoRotate;$('spin').classList.toggle('on',R3.ctl.autoRotate)};
+
+if(!load()){blank();GEN.joka();cells.forEach(c=>c.b=null)}
+ui();drawAll();
+$('revs').innerHTML='<li style="--c:#ccc">④で立体にすると、町の人が出てきて口コミしてくれるよ！</li>';
+}
+</script>
+</body>
+</html>
